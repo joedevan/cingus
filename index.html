@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B192C" />
-  <title>Dino Custom Run</title>
+  <title>Cingus</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
@@ -432,7 +432,7 @@
         <rect x="24" y="4" width="4" height="4" fill="#0B192C"/>
       </svg>
     </div>
-    <h1 class="splash-title" id="splashTitle">DINO RUN</h1>
+    <h1 class="splash-title" id="splashTitle">CINGUS</h1>
     <p class="splash-sub">Menyiapkan Arena Lari...</p>
     <div class="splash-loader">
       <div class="splash-bar"></div>
@@ -531,7 +531,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <button class="btn-icon" id="btnBackSelect">← Karakter</button>
-        <div class="game-title" id="titleDisplay">DINO RUN</div>
+        <div class="game-title" id="titleDisplay">CINGUS</div>
       </div>
       <button class="btn-icon" id="btnSettingsGame" aria-label="Pengaturan">⚙️</button>
     </div>
@@ -556,7 +556,7 @@
 
       <div class="field">
         <label for="inputTitle">Nama Game</label>
-        <input type="text" id="inputTitle" placeholder="Misal: DINO RUN" maxlength="24" />
+        <input type="text" id="inputTitle" placeholder="Misal: CINGUS" maxlength="24" />
       </div>
 
       <div class="field">
@@ -1295,7 +1295,7 @@
     btnSettingsGame.addEventListener('click', openSettings);
 
     btnCloseSettings.addEventListener('click', () => {
-      const newTitle = inputTitle.value.trim() || 'DINO RUN';
+      const newTitle = inputTitle.value.trim() || 'CINGUS';
       titleDisplay.textContent = newTitle;
       splashTitle.textContent = newTitle;
       localStorage.setItem('dino_title', newTitle);
@@ -1335,7 +1335,7 @@
     }
 
     async function loadSavedAssets() {
-      const savedTitle = localStorage.getItem('dino_title') || 'DINO RUN';
+      const savedTitle = localStorage.getItem('dino_title') || 'CINGUS';
       titleDisplay.textContent = savedTitle;
       splashTitle.textContent = savedTitle;
       inputTitle.value = savedTitle;
@@ -1396,9 +1396,9 @@
       inputCharImg.value = '';
       inputJumpAudio.value = '';
       inputOverAudio.value = '';
-      inputTitle.value = 'DINO RUN';
-      titleDisplay.textContent = 'DINO RUN';
-      splashTitle.textContent = 'DINO RUN';
+      inputTitle.value = 'CINGUS';
+      titleDisplay.textContent = 'CINGUS';
+      splashTitle.textContent = 'CINGUS';
     });
 
     loadSavedAssets();

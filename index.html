@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f7f7f7" />
+  <title>Dino Custom Run</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #f7f7f7;
+      color: #333;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+    body.night {
+      background: #181818;
+      color: #eaeaea;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .game-title {
+      font-weight: bold;
+      font-size: 15px;
+      letter-spacing: 1px;
+      opacity: 0.8;
+    }
+    .btn-icon {
+      pointer-events: auto;
+      background: rgba(128, 128, 128, 0.18);
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      color: inherit;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-icon:active { transform: scale(0.94); }
+
+    #gameWrapper {
+      width: 100%;
+      max-width: 900px;
+      padding: 0 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      touch-action: none;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      touch-action: none;
+    }
+
+    .controls-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      opacity: 0.7;
+      text-align: center;
+    }
+
+    .mobile-controls {
+      margin-top: 16px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .ctrl-btn {
+      flex: 1;
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: 2px solid rgba(128, 128, 128, 0.4);
+      background: rgba(128, 128, 128, 0.14);
+      color: inherit;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .ctrl-btn:active {
+      background: rgba(128, 128, 128, 0.32);
+      transform: scale(0.97);
+    }
+
+    /* Modal Pengaturan */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #ffffff;
+      color: #222;
+      width: 100%;
+      max-width: 400px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+    .modal p.desc {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: #666;
+      line-height: 1.4;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .field input[type="text"],
+    .field input[type="file"] {
+      width: 100%;
+      font-size: 13px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .status-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #0b7a3e;
+      font-weight: 600;
+    }
+    .preview-box {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .preview-box img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border: 1px dashed #bbb;
+      border-radius: 6px;
+      background: #f0f0f0;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary { background: #222; color: #fff; }
+    .btn-danger { background: #e53935; color: #fff; }
+    .btn-secondary { background: #e0e0e0; color: #222; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="game-title" id="titleDisplay">DINO RUN</div>
+    <button class="btn-icon" id="btnSettings" aria-label="Pengaturan">⚙️</button>
+  </div>
+
+  <div id="gameWrapper">
+    <canvas id="gameCanvas" width="800" height="300"></canvas>
+    <div class="controls-hint">Sentuh layar / Spasi untuk Lompat &bull; Panah Bawah untuk Nunduk</div>
+    <div class="mobile-controls">
+      <button class="ctrl-btn" id="btnDuck">⬇️ NUNDUK</button>
+      <button class="ctrl-btn" id="btnJump">⬆️ LOMPAT</button>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Lokal (IndexedDB) -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <h2>Pengaturan Karakter & Suara</h2>
+      <p class="desc">Foto dan suara disimpan secara lokal di HP ini saja (tidak diunggah ke internet).</p>
+
+      <div class="field">
+        <label for="inputTitle">Nama Game</label>
+        <input type="text" id="inputTitle" placeholder="Misal: DINO RUN" maxlength="24" />
+      </div>
+
+      <div class="field">
+        <label for="inputCharImg">Foto Karakter (PNG transparan disarankan)</label>
+        <input type="file" id="inputCharImg" accept="image/*" />
+        <div class="preview-box" id="charPreviewBox" style="display:none;">
+          <img id="charPreviewImg" alt="Preview Karakter" />
+          <span class="status-badge" id="charStatus">Foto custom aktif</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="inputJumpAudio">Rekaman Suara Lompat (MP3 / WAV / M4A)</label>
+        <input type="file" id="inputJumpAudio" accept="audio/*" />
+        <span class="status-badge" id="jumpAudioStatus"></span>
+      </div>
+
+      <div class="field">
+        <label for="inputOverAudio">Rekaman Suara Kalah / Nabrak (Opsional)</label>
+        <input type="file" id="inputOverAudio" accept="audio/*" />
+        <span class="status-badge" id="overAudioStatus"></span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="btnResetAssets">Reset Default</button>
+        <button class="btn btn-primary" id="btnCloseSettings">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. SERVICE WORKER (PWA OFFLINE)
+    // ==============================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // ==============================
+    // 2. INDEXEDDB (ASET LOKAL)
+    // ==============================
+    const DB_NAME = 'DinoCustomDB';
+    const STORE_NAME = 'assets';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveAsset(key, blob) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(blob, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getAsset(key) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function clearAllAssets() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ==============================
+    // 3. AUDIO ENGINE (DEFAULT & CUSTOM)
+    // ==============================
+    let audioCtx = null;
+    const customAudio = {
+      jumpBuffer: null,
+      jumpUrl: null,
+      overBuffer: null,
+      overUrl: null
+    };
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    async function loadAudioBlob(blob, type) {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      if (type === 'jump') customAudio.jumpUrl = url;
+      if (type === 'over') customAudio.overUrl = url;
+
+      try {
+        ensureAudioCtx();
+        if (audioCtx) {
+          const ab = await blob.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(ab.slice(0));
+          if (type === 'jump') customAudio.jumpBuffer = decoded;
+          if (type === 'over') customAudio.overBuffer = decoded;
+        }
+      } catch (err) {
+        // Fallback otomatis ke HTML5 Audio lewat URL
+      }
+    }
+
+    function playBufferOrFallback(buffer, url) {
+      ensureAudioCtx();
+      if (buffer && audioCtx) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(audioCtx.destination);
+        src.start(0);
+        return true;
+      }
+      if (url) {
+        const a = new Audio(url);
+        a.play().catch(() => {});
+        return true;
+      }
+      return false;
+    }
+
+    function playJumpSound() {
+      if (playBufferOrFallback(customAudio.jumpBuffer, customAudio.jumpUrl)) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(560, now + 0.09);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+
+    function playGameOverSound() {
+      if (playBufferOrFallback(customAudio.overBuffer, customAudio.overUrl)) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.25);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    function playMilestoneSound() {
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [587.33, 880].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.09, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.08);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.09);
+      });
+    }
+
+    // ==============================
+    // 4. GAME ENGINE (CHROME DINO)
+    // ==============================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const GROUND_Y = 250;
+
+    let customCharImg = null;
+    let gameState = 'IDLE'; // IDLE | PLAYING | GAMEOVER
+    let gameOverTime = 0;
+    let score = 0;
+    let highScore = Number(localStorage.getItem('dino_hi') || 0);
+    let lastMilestone = 0;
+    let flashTimer = 0;
+    let speed = 6.2;
+    let frameCount = 0;
+    let isNight = false;
+    let isPaused = false;
+
+    const dino = {
+      x: 68,
+      y: GROUND_Y - 56,
+      w: 48,
+      h: 56,
+      duckH: 34,
+      vy: 0,
+      gravity: 0.72,
+      jumpPower: -13.6,
+      grounded: true,
+      ducking: false
+    };
+
+    let obstacles = [];
+    let clouds = [
+      { x: 180, y: 65, w: 54 },
+      { x: 460, y: 45, w: 68 },
+      { x: 710, y: 80, w: 48 }
+    ];
+    let groundPebbles = [];
+    for (let i = 0; i < 36; i++) {
+      groundPebbles.push({
+        x: Math.random() * W,
+        y: GROUND_Y + 6 + Math.random() * 14,
+        w: 2 + Math.random() * 6
+      });
+    }
+
+    let spawnTimer = 0;
+
+    function resetGame() {
+      score = 0;
+      lastMilestone = 0;
+      flashTimer = 0;
+      speed = 6.2;
+      frameCount = 0;
+      obstacles = [];
+      spawnTimer = 45;
+      dino.y = GROUND_Y - dino.h;
+      dino.vy = 0;
+      dino.grounded = true;
+      dino.ducking = false;
+      setNightMode(false);
+      gameState = 'PLAYING';
+    }
+
+    function setNightMode(night) {
+      if (isNight === night) return;
+      isNight = night;
+      document.body.classList.toggle('night', night);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', night ? '#181818' : '#f7f7f7');
+    }
+
+    function doJump() {
+      if (isPaused) return;
+      ensureAudioCtx();
+
+      if (gameState === 'IDLE') {
+        resetGame();
+        dino.vy = dino.jumpPower;
+        dino.grounded = false;
+        playJumpSound();
+        return;
+      }
+
+      if (gameState === 'GAMEOVER') {
+        if (performance.now() - gameOverTime > 400) {
+          resetGame();
+          playJumpSound();
+        }
+        return;
+      }
+
+      if (dino.grounded) {
+        dino.vy = dino.jumpPower;
+        dino.grounded = false;
+        dino.ducking = false;
+        playJumpSound();
+      }
+    }
+
+    function setDuck(active) {
+      if (isPaused || gameState !== 'PLAYING') return;
+      dino.ducking = active;
+      if (active && !dino.grounded && dino.vy < 6) {
+        dino.vy = 8; // cepat turun ke tanah
+      }
+    }
+
+    function spawnObstacle() {
+      const canFly = score > 250 && Math.random() < 0.26;
+      if (canFly) {
+        const heights = [GROUND_Y - 38, GROUND_Y - 64, GROUND_Y - 90];
+        obstacles.push({
+          type: 'bird',
+          x: W + 20,
+          y: heights[Math.floor(Math.random() * heights.length)],
+          w: 44,
+          h: 30
+        });
+      } else {
+        const variants = [
+          { w: 22, h: 42, count: 1 },
+          { w: 28, h: 54, count: 1 },
+          { w: 46, h: 44, count: 2 },
+          { w: 64, h: 48, count: 3 }
+        ];
+        const maxIdx = score > 150 ? variants.length : 2;
+        const v = variants[Math.floor(Math.random() * maxIdx)];
+        obstacles.push({
+          type: 'cactus',
+          x: W + 20,
+          y: GROUND_Y - v.h,
+          w: v.w,
+          h: v.h,
+          count: v.count
+        });
+      }
+    }
+
+    function update() {
+      if (isPaused || gameState !== 'PLAYING') return;
+
+      frameCount++;
+      score += 0.16;
+      speed = Math.min(13.5, 6.2 + score * 0.0042);
+
+      // Siang/Malam tiap 700 poin
+      const nightPhase = Math.floor(score / 700) % 2 === 1;
+      setNightMode(nightPhase);
+
+      // Bunyi tiap kelipatan 100
+      const currentMilestone = Math.floor(score / 100);
+      if (currentMilestone > lastMilestone && currentMilestone > 0) {
+        lastMilestone = currentMilestone;
+        flashTimer = 36;
+        playMilestoneSound();
+      }
+      if (flashTimer > 0) flashTimer--;
+
+      // Fisika Dino
+      const activeH = (dino.ducking && dino.grounded) ? dino.duckH : dino.h;
+      if (!dino.grounded) {
+        dino.vy += dino.gravity;
+        dino.y += dino.vy;
+        if (dino.y >= GROUND_Y - activeH) {
+          dino.y = GROUND_Y - activeH;
+          dino.vy = 0;
+          dino.grounded = true;
+        }
+      } else {
+        dino.y = GROUND_Y - activeH;
+      }
+
+      // Awan & kerikil
+      clouds.forEach(c => {
+        c.x -= speed * 0.18;
+        if (c.x + c.w < 0) {
+          c.x = W + 40 + Math.random() * 140;
+          c.y = 35 + Math.random() * 70;
+        }
+      });
+      groundPebbles.forEach(p => {
+        p.x -= speed;
+        if (p.x + p.w < 0) {
+          p.x = W + Math.random() * 30;
+          p.y = GROUND_Y + 6 + Math.random() * 14;
+        }
+      });
+
+      // Rintangan
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnObstacle();
+        const minGap = Math.max(40, 88 - speed * 3.4);
+        spawnTimer = minGap + Math.random() * 48;
+      }
+
+      const dBox = {
+        x: dino.x + 10,
+        y: dino.y + 8,
+        w: dino.w - 20,
+        h: activeH - 14
+      };
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.x -= o.type === 'bird' ? speed * 1.12 : speed;
+
+        // Cek tabrakan (hitbox ramah anak)
+        const oBox = {
+          x: o.x + 6,
+          y: o.y + 6,
+          w: o.w - 12,
+          h: o.h - 10
+        };
+        if (
+          dBox.x < oBox.x + oBox.w &&
+          dBox.x + dBox.w > oBox.x &&
+          dBox.y < oBox.y + oBox.h &&
+          dBox.y + dBox.h > oBox.y
+        ) {
+          gameState = 'GAMEOVER';
+          gameOverTime = performance.now();
+          const finalScore = Math.floor(score);
+          if (finalScore > highScore) {
+            highScore = finalScore;
+            localStorage.setItem('dino_hi', String(highScore));
+          }
+          playGameOverSound();
+          break;
+        }
+
+        if (o.x + o.w < -30) obstacles.splice(i, 1);
+      }
+    }
+
+    // ==============================
+    // 5. RENDERING
+    // ==============================
+    function drawDefaultDino(x, y, w, h, ducking, color) {
+      ctx.fillStyle = color;
+      const runLeg = Math.floor(frameCount / 6) % 2 === 0;
+
+      if (ducking && dino.grounded) {
+        // Pose menunduk
+        ctx.fillRect(x, y + 8, 42, 16);        // badan
+        ctx.fillRect(x + 34, y + 2, 22, 14);   // kepala
+        ctx.fillRect(x - 8, y + 10, 10, 8);    // ekor
+        // mata
+        ctx.fillStyle = isNight ? '#181818' : '#f7f7f7';
+        ctx.fillRect(x + 42, y + 5, 4, 4);
+        // kaki
+        ctx.fillStyle = color;
+        if (runLeg) {
+          ctx.fillRect(x + 8, y + 24, 6, 10);
+          ctx.fillRect(x + 24, y + 24, 6, 6);
+        } else {
+          ctx.fillRect(x + 8, y + 24, 6, 6);
+          ctx.fillRect(x + 24, y + 24, 6, 10);
+        }
+        return;
+      }
+
+      // Pose berdiri / berlari
+      ctx.fillRect(x + 18, y, 26, 20);         // kepala
+      ctx.fillRect(x + 28, y + 16, 12, 5);     // rahang
+      ctx.fillRect(x + 10, y + 18, 22, 24);    // badan
+      ctx.fillRect(x + 2, y + 24, 10, 14);     // punggung/ekor
+      ctx.fillRect(x - 4, y + 20, 8, 10);      // ujung ekor
+      ctx.fillRect(x + 32, y + 24, 8, 4);      // tangan
+
+      // mata
+      ctx.fillStyle = isNight ? '#181818' : '#f7f7f7';
+      ctx.fillRect(x + 24, y + 4, 4, 4);
+
+      // kaki
+      ctx.fillStyle = color;
+      if (!dino.grounded || gameState !== 'PLAYING') {
+        ctx.fillRect(x + 12, y + 42, 6, 14);
+        ctx.fillRect(x + 24, y + 42, 6, 14);
+      } else if (runLeg) {
+        ctx.fillRect(x + 12, y + 42, 6, 14);
+        ctx.fillRect(x + 24, y + 42, 6, 7);
+      } else {
+        ctx.fillRect(x + 12, y + 42, 6, 7);
+        ctx.fillRect(x + 24, y + 42, 6, 14);
+      }
+    }
+
+    function drawCustomCharacter(x, y, w, h, ducking) {
+      const targetH = (ducking && dino.grounded) ? dino.duckH + 8 : dino.h + 12;
+      const ratio = customCharImg.naturalWidth / customCharImg.naturalHeight || 1;
+      const drawW = targetH * ratio;
+      const drawH = targetH;
+      const drawX = x + (w - drawW) / 2;
+      const drawY = (GROUND_Y - drawH) - ((GROUND_Y - ((ducking && dino.grounded) ? dino.duckH : dino.h)) - y);
+
+      ctx.save();
+      const cx = drawX + drawW / 2;
+      const cy = drawY + drawH / 2;
+      ctx.translate(cx, cy);
+
+      if (gameState === 'PLAYING') {
+        if (dino.grounded) {
+          // Efek memantul lucu saat berlari
+          const bounce = Math.abs(Math.sin(frameCount * 0.28)) * 4;
+          const tilt = Math.sin(frameCount * 0.28) * 0.06;
+          ctx.translate(0, -bounce);
+          ctx.rotate(tilt);
+        } else {
+          ctx.rotate(-0.08);
+        }
+      }
+
+      ctx.drawImage(customCharImg, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
+
+    function drawCactus(o, color) {
+      ctx.fillStyle = color;
+      const unitW = o.w / o.count;
+      for (let i = 0; i < o.count; i++) {
+        const cx = o.x + i * unitW;
+        const ch = i % 2 === 1 ? o.h * 0.8 : o.h;
+        const cy = GROUND_Y - ch;
+        const trunkW = Math.max(8, unitW * 0.42);
+        const tx = cx + (unitW - trunkW) / 2;
+        ctx.fillRect(tx, cy, trunkW, ch);
+        // cabang kiri
+        ctx.fillRect(tx - 5, cy + ch * 0.3, 5, ch * 0.25);
+        ctx.fillRect(tx - 5, cy + ch * 0.5, 6, 4);
+        // cabang kanan
+        ctx.fillRect(tx + trunkW, cy + ch * 0.22, 5, ch * 0.28);
+        ctx.fillRect(tx + trunkW - 1, cy + ch * 0.45, 6, 4);
+      }
+    }
+
+    function drawBird(o, color) {
+      ctx.fillStyle = color;
+      const flap = Math.floor(frameCount / 9) % 2 === 0;
+      ctx.fillRect(o.x, o.y + 10, 14, 7);       // paruh/kepala
+      ctx.fillRect(o.x + 12, o.y + 12, 22, 10); // badan
+      ctx.fillRect(o.x + 34, o.y + 14, 10, 5);  // ekor
+      if (flap) {
+        ctx.fillRect(o.x + 14, o.y, 12, 12);    // sayap atas
+      } else {
+        ctx.fillRect(o.x + 14, o.y + 20, 12, 10); // sayap bawah
+      }
+    }
+
+    function draw() {
+      const bgColor = isNight ? '#181818' : '#f7f7f7';
+      const fgColor = isNight ? '#e0e0e0' : '#535353';
+      const subColor = isNight ? '#555555' : '#cccccc';
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, W, H);
+
+      // Awan
+      ctx.fillStyle = subColor;
+      clouds.forEach(c => {
+        ctx.fillRect(c.x, c.y, c.w, 10);
+        ctx.fillRect(c.x + 10, c.y - 7, c.w - 22, 8);
+      });
+
+      // Garis tanah & kerikil
+      ctx.fillStyle = fgColor;
+      ctx.fillRect(0, GROUND_Y, W, 2);
+      groundPebbles.forEach(p => {
+        ctx.fillRect(p.x, p.y, p.w, 2);
+      });
+
+      // Rintangan
+      obstacles.forEach(o => {
+        if (o.type === 'bird') drawBird(o, fgColor);
+        else drawCactus(o, fgColor);
+      });
+
+      // Karakter
+      const activeH = (dino.ducking && dino.grounded) ? dino.duckH : dino.h;
+      if (customCharImg) {
+        drawCustomCharacter(dino.x, dino.y, dino.w, activeH, dino.ducking);
+      } else {
+        drawDefaultDino(dino.x, dino.y, dino.w, activeH, dino.ducking, fgColor);
+      }
+
+      // Skor
+      ctx.fillStyle = fgColor;
+      ctx.font = 'bold 20px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      const hiText = 'HI ' + String(highScore).padStart(5, '0');
+      const scText = String(Math.floor(score)).padStart(5, '0');
+      const showScore = flashTimer === 0 || Math.floor(flashTimer / 6) % 2 === 0;
+      ctx.globalAlpha = 0.65;
+      ctx.fillText(hiText, W - 92, 34);
+      ctx.globalAlpha = 1;
+      if (showScore) ctx.fillText(scText, W - 16, 34);
+
+      // Pesan status
+      ctx.textAlign = 'center';
+      if (gameState === 'IDLE') {
+        ctx.font = 'bold 22px "Courier New", monospace';
+        ctx.fillText('KETUK LAYAR / SPASI UNTUK MULAI', W / 2, 130);
+      } else if (gameState === 'GAMEOVER') {
+        ctx.font = 'bold 28px "Courier New", monospace';
+        ctx.fillText('G A M E   O V E R', W / 2, 120);
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.fillText('Ketuk layar atau tekan Spasi untuk main lagi', W / 2, 152);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // ==============================
+    // 6. KONTROL KEYBOARD & SENTUH
+    // ==============================
+    window.addEventListener('keydown', (e) => {
+      if (isPaused) return;
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        doJump();
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        setDuck(true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowDown') setDuck(false);
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      doJump();
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', () => doJump());
+
+    const btnJump = document.getElementById('btnJump');
+    const btnDuck = document.getElementById('btnDuck');
+
+    btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); doJump(); }, { passive: false });
+    btnJump.addEventListener('mousedown', () => doJump());
+
+    btnDuck.addEventListener('touchstart', (e) => { e.preventDefault(); setDuck(true); }, { passive: false });
+    btnDuck.addEventListener('touchend', (e) => { e.preventDefault(); setDuck(false); }, { passive: false });
+    btnDuck.addEventListener('mousedown', () => setDuck(true));
+    btnDuck.addEventListener('mouseup', () => setDuck(false));
+    btnDuck.addEventListener('mouseleave', () => setDuck(false));
+
+    // ==============================
+    // 7. UI PENGATURAN & MUAT ASET
+    // ==============================
+    const modal = document.getElementById('settingsModal');
+    const btnSettings = document.getElementById('btnSettings');
+    const btnCloseSettings = document.getElementById('btnCloseSettings');
+    const btnResetAssets = document.getElementById('btnResetAssets');
+    const inputTitle = document.getElementById('inputTitle');
+    const titleDisplay = document.getElementById('titleDisplay');
+    const inputCharImg = document.getElementById('inputCharImg');
+    const charPreviewBox = document.getElementById('charPreviewBox');
+    const charPreviewImg = document.getElementById('charPreviewImg');
+    const inputJumpAudio = document.getElementById('inputJumpAudio');
+    const jumpAudioStatus = document.getElementById('jumpAudioStatus');
+    const inputOverAudio = document.getElementById('inputOverAudio');
+    const overAudioStatus = document.getElementById('overAudioStatus');
+
+    function applyCharBlob(blob) {
+      if (!blob) {
+        customCharImg = null;
+        charPreviewBox.style.display = 'none';
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        customCharImg = img;
+        charPreviewImg.src = url;
+        charPreviewBox.style.display = 'flex';
+      };
+      img.src = url;
+    }
+
+    async function loadSavedAssets() {
+      const savedTitle = localStorage.getItem('dino_title') || 'DINO RUN';
+      titleDisplay.textContent = savedTitle;
+      inputTitle.value = savedTitle;
+
+      try {
+        const imgBlob = await getAsset('charImg');
+        if (imgBlob) applyCharBlob(imgBlob);
+
+        const jumpBlob = await getAsset('jumpAudio');
+        if (jumpBlob) {
+          await loadAudioBlob(jumpBlob, 'jump');
+          jumpAudioStatus.textContent = 'Suara lompat custom aktif';
+        }
+
+        const overBlob = await getAsset('overAudio');
+        if (overBlob) {
+          await loadAudioBlob(overBlob, 'over');
+          overAudioStatus.textContent = 'Suara kalah custom aktif';
+        }
+      } catch (e) {}
+    }
+
+    btnSettings.addEventListener('click', () => {
+      isPaused = true;
+      modal.classList.add('open');
+    });
+
+    btnCloseSettings.addEventListener('click', () => {
+      const newTitle = inputTitle.value.trim() || 'DINO RUN';
+      titleDisplay.textContent = newTitle;
+      localStorage.setItem('dino_title', newTitle);
+      modal.classList.remove('open');
+      isPaused = false;
+    });
+
+    inputCharImg.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await saveAsset('charImg', file);
+      applyCharBlob(file);
+    });
+
+    inputJumpAudio.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await saveAsset('jumpAudio', file);
+      await loadAudioBlob(file, 'jump');
+      jumpAudioStatus.textContent = 'Suara lompat tersimpan (' + file.name + ')';
+      playJumpSound();
+    });
+
+    inputOverAudio.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await saveAsset('overAudio', file);
+      await loadAudioBlob(file, 'over');
+      overAudioStatus.textContent = 'Suara kalah tersimpan (' + file.name + ')';
+      playGameOverSound();
+    });
+
+    btnResetAssets.addEventListener('click', async () => {
+      await clearAllAssets();
+      localStorage.removeItem('dino_title');
+      customCharImg = null;
+      customAudio.jumpBuffer = null;
+      customAudio.jumpUrl = null;
+      customAudio.overBuffer = null;
+      customAudio.overUrl = null;
+      charPreviewBox.style.display = 'none';
+      jumpAudioStatus.textContent = '';
+      overAudioStatus.textContent = '';
+      inputCharImg.value = '';
+      inputJumpAudio.value = '';
+      inputOverAudio.value = '';
+      inputTitle.value = 'DINO RUN';
+      titleDisplay.textContent = 'DINO RUN';
+    });
+
+    // Mulai game
+    loadSavedAssets();
+    loop();
+  </script>
+</body>
+</html>

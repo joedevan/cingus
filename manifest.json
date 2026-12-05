@@ -1,6 +1,6 @@
 {
-  "name": "Dino Custom Run",
-  "short_name": "Dino Run",
+  "name": "Cingus",
+  "short_name": "Cingus",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

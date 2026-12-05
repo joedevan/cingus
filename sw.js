@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dino-custom-v1';
+const CACHE_NAME = 'const CACHE_NAME = 'cingus-v3';';
 const CORE_ASSETS = [
   './',
   './index.html',

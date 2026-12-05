@@ -691,6 +691,17 @@
       overUrl: null
     };
 
+    let cachedIdVoice = null;
+    function loadTtsVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      cachedIdVoice = voices.find((v) => v.lang.toLowerCase().startsWith('id')) || null;
+    }
+    if ('speechSynthesis' in window) {
+      loadTtsVoices();
+      window.speechSynthesis.onvoiceschanged = loadTtsVoices;
+    }
+
     function ensureAudioCtx() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -738,7 +749,26 @@
     }
 
     function playJumpSound() {
+      // 1. Jika sudah pasang rekaman suara sendiri, pakai rekaman tersebut (paling responsif)
       if (playBufferOrFallback(customAudio.jumpBuffer, customAudio.jumpUrl)) return;
+
+      // 2. Default: ucapkan "Cingus" pakai suara bawaan HP (Text-to-Speech)
+      if ('speechSynthesis' in window) {
+        try {
+          if (!cachedIdVoice) loadTtsVoices();
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance('Cingus');
+          utter.lang = 'id-ID';
+          if (cachedIdVoice) utter.voice = cachedIdVoice;
+          utter.rate = 1.35;  // dipercepat agar pas dengan durasi lompat
+          utter.pitch = 1.35; // nada sedikit lebih ceria (0.5 - 2.0)
+          utter.volume = 1.0;
+          window.speechSynthesis.speak(utter);
+          return;
+        } catch (e) {}
+      }
+
+      // 3. Cadangan terakhir jika browser tidak mendukung suara TTS
       ensureAudioCtx();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
